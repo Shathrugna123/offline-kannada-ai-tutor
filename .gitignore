@@ -1,0 +1,29 @@
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.env
+
+# Model checkpoints and weights
+*.bin
+*.gguf
+*.pt
+*.pth
+*.safetensors
+
+# Compiled files
+*.exe
+*.o
+*.dll
+
+# VS Code local settings
+.vscode/
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# Logs
+*.log
