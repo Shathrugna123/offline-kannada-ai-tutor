@@ -1,0 +1,1 @@
+﻿# Offline Kannada AI Tutor
