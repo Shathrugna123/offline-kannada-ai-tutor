@@ -27,3 +27,18 @@ Thumbs.db
 
 # Logs
 *.log
+
+# External reference repository
+/reference/
+
+# Model checkpoints
+*.bin
+*.gguf
+*.pt
+*.pth
+*.safetensors
+
+# Compiled files
+*.exe
+*.o
+*.dll
