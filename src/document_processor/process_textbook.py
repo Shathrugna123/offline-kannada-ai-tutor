@@ -1,16 +1,29 @@
+﻿import argparse
+from pathlib import Path
+
 from src.document_processor.pdf_extractor import extract_text_from_pdf
 from src.document_processor.text_cleaner import clean_text
 from src.document_processor.chunker import chunk_text
 from src.document_processor.save_processed_data import save_chunks
 
 
-PDF_PATH = "data/textbooks/kannada_science_sample_water_cycle.pdf"
-OUTPUT_PATH = "data/processed/water_cycle_chunks.json"
+def process_textbook(pdf_path, output_path=None):
 
+    pdf_path = Path(pdf_path)
 
-def process_textbook():
+    if not pdf_path.exists():
+        raise FileNotFoundError(f"PDF not found: {pdf_path}")
 
-    pages = extract_text_from_pdf(PDF_PATH)
+    if pdf_path.suffix.lower() != ".pdf":
+        raise ValueError("Please provide a PDF file.")
+
+    if output_path is None:
+        output_path = (
+            Path("data/processed/chunks")
+            / f"{pdf_path.stem}_chunks.json"
+        )
+
+    pages = extract_text_from_pdf(pdf_path)
 
     all_chunks = []
 
@@ -27,18 +40,40 @@ def process_textbook():
         for index, chunk in enumerate(chunks):
 
             all_chunks.append({
-                "chunk_id": f"page_{page_data['page']}_chunk_{index + 1}",
+                "chunk_id": (
+                    f"{pdf_path.stem}_page_"
+                    f"{page_data['page']}_chunk_{index + 1}"
+                ),
+                "book_name": pdf_path.stem,
                 "page": page_data["page"],
-                "chapter": page_data["chapter"],
-                "class": page_data["class"],
-                "subject": page_data["subject"],
+                "chapter": None,
+                "class": None,
+                "subject": None,
                 "text": chunk
             })
 
-    save_chunks(all_chunks, OUTPUT_PATH)
+    save_chunks(all_chunks, str(output_path))
 
+    print("\nTextbook processed successfully!")
+    print("Book:", pdf_path.name)
+    print("Total pages:", len(pages))
     print("Total chunks:", len(all_chunks))
+    print("Output:", output_path)
 
 
 if __name__ == "__main__":
-    process_textbook()
+
+    parser = argparse.ArgumentParser(
+        description="Process any Kannada textbook PDF"
+    )
+
+    parser.add_argument("pdf_path", help="Path to textbook PDF")
+
+    parser.add_argument(
+        "--output",
+        help="Optional output JSON path"
+    )
+
+    args = parser.parse_args()
+
+    process_textbook(args.pdf_path, args.output)
