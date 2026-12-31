@@ -1,41 +1,69 @@
 ﻿import pymupdf
 import pytesseract
 
+from pathlib import Path
 from PIL import Image
 from io import BytesIO
 
 
-def extract_text_with_ocr(pdf_path):
+def extract_text_with_ocr(pdf_path, pages_to_process=None):
 
-    document = pymupdf.open(pdf_path)
+    pdf_path = Path(pdf_path)
+
+    if not pdf_path.exists():
+        raise FileNotFoundError(f"PDF not found: {pdf_path}")
+
+    if pdf_path.suffix.lower() != ".pdf":
+        raise ValueError("Only PDF files are allowed.")
 
     pages = []
 
     try:
-        for page_number, page in enumerate(document, start=1):
+        with pymupdf.open(pdf_path) as document:
 
-            pixmap = page.get_pixmap(
-                matrix=pymupdf.Matrix(2, 2),
-                alpha=False
+            if document.page_count == 0:
+                raise ValueError("PDF contains no pages.")
+
+            selected_pages = (
+                pages_to_process
+                if pages_to_process is not None
+                else range(1, document.page_count + 1)
             )
 
-            image = Image.open(
-                BytesIO(pixmap.tobytes("png"))
-            )
+            for page_number in selected_pages:
 
-            text = pytesseract.image_to_string(
-                image,
-                lang="kan+eng"
-            )
+                if page_number < 1 or page_number > document.page_count:
+                    raise ValueError(f"Invalid page number: {page_number}")
 
-            pages.append({
-                "page": page_number,
-                "text": text
-            })
+                page = document[page_number - 1]
 
-    finally:
-        document.close()
+                pixmap = page.get_pixmap(
+                    matrix=pymupdf.Matrix(2, 2),
+                    alpha=False
+                )
+
+                image = Image.open(
+                    BytesIO(pixmap.tobytes("png"))
+                )
+
+                text = pytesseract.image_to_string(
+                    image,
+                    lang="kan+eng"
+                )
+
+                pages.append({
+                    "page": page_number,
+                    "text": text.strip()
+                })
+
+                print(f"OCR completed: page {page_number}")
+
+    except pytesseract.TesseractNotFoundError:
+        raise RuntimeError(
+            "Tesseract OCR is not installed or not available in PATH."
+        )
+
+    except pytesseract.TesseractError as error:
+        raise RuntimeError(f"Tesseract OCR failed: {error}") from error
 
     return pages
-
-

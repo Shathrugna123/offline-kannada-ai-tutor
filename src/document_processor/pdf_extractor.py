@@ -1,58 +1,118 @@
 ﻿import pymupdf
 from pathlib import Path
 
+from src.document_processor.nudi_converter import convert_nudi_pdf
+from src.document_processor.ocr_extractor import extract_text_with_ocr
+
 
 def extract_text_from_pdf(pdf_path):
 
     pdf_path = Path(pdf_path)
 
-    # 1. Check whether file exists
     if not pdf_path.exists():
         raise FileNotFoundError("PDF file does not exist.")
 
-    # 2. Check file extension
     if pdf_path.suffix.lower() != ".pdf":
         raise ValueError("Only PDF files are allowed.")
 
-    # 3. Check empty file
     if pdf_path.stat().st_size == 0:
         raise ValueError("PDF file is empty.")
 
-    # 4. Open and validate PDF
     try:
-        document = pymupdf.open(pdf_path)
+        with pymupdf.open(pdf_path) as document:
 
-    except Exception as error:
-        raise ValueError("Invalid or corrupted PDF file.") from error
+            if document.page_count == 0:
+                raise ValueError("PDF contains no pages.")
 
-    pages = []
+            page_count = document.page_count
 
-    try:
+            pages = [
+                {
+                    "page": page.number + 1,
+                    "text": page.get_text()
+                }
+                for page in document
+            ]
 
-        # 5. Check whether PDF has pages
-        if document.page_count == 0:
-            raise ValueError("PDF contains no pages.")
+            nudi_fonts = ("Nudi01e", "Nudi27k")
 
-        for page_number, page in enumerate(document, start=1):
-
-            text = page.get_text()
-
-            pages.append({
-                "page": page_number,
-                "text": text
-            })
-
-        # 6. Check whether text can be extracted
-        extracted_text = "".join(
-            page["text"] for page in pages
-        )
-
-        if not extracted_text.strip():
-            raise ValueError(
-                "No extractable text found. This may be a scanned PDF."
+            is_nudi_pdf = any(
+                font_name in font[3]
+                for page in document
+                for font in page.get_fonts(full=True)
+                for font_name in nudi_fonts
             )
 
-    finally:
-        document.close()
+    except ValueError:
+        raise
+    except Exception as error:
+        raise ValueError(
+            "Invalid or corrupted PDF file."
+        ) from error
+
+    # Handle legacy Nudi Kannada PDFs
+    if is_nudi_pdf:
+
+        result = convert_nudi_pdf(pdf_path)
+        converted_pages = result["text"].split("\f")
+
+        if len(converted_pages) != page_count:
+            raise ValueError(
+                f"Page count mismatch: PDF has {page_count} pages, "
+                f"Kannadi returned {len(converted_pages)} pages."
+            )
+
+        pages = [
+            {
+                "page": index + 1,
+                "text": page_text.strip()
+            }
+            for index, page_text in enumerate(converted_pages)
+        ]
+
+        print("Nudi Kannada encoding detected.")
+        print("Kannadi Unicode conversion completed.")
+
+        if result["report"]:
+            print("Conversion issues detected. Check the report.")
+
+        return pages
+
+    print("Standard digital PDF detected.")
+
+    # Find pages without extractable text
+    pages_needing_ocr = [
+        page["page"]
+        for page in pages
+        if not page["text"].strip()
+    ]
+
+    if pages_needing_ocr:
+
+        print("Scanned pages detected.")
+        print("Pages requiring OCR:", pages_needing_ocr)
+
+        ocr_pages = extract_text_with_ocr(
+            pdf_path,
+            pages_to_process=pages_needing_ocr
+        )
+
+        # Replace empty page text with OCR results
+        ocr_results = {
+            page["page"]: page["text"]
+            for page in ocr_pages
+        }
+
+        for page in pages:
+            if page["page"] in ocr_results:
+                page["text"] = ocr_results[page["page"]]
+
+        print("OCR processing completed.")
+
+    else:
+        print("No scanned pages detected.")
+
+    if not any(page["text"].strip() for page in pages):
+        raise ValueError("No usable text could be extracted from the PDF.")
 
     return pages
