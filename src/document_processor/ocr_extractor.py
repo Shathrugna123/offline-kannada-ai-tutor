@@ -48,15 +48,17 @@ def extract_text_with_ocr(pdf_path, pages_to_process=None):
 
                 text = pytesseract.image_to_string(
                     image,
-                    lang="kan+eng"
+                    lang="kan"
                 )
 
                 pages.append({
                     "page": page_number,
-                    "text": text.strip()
+                    "text": text.strip(),
+                    "extraction_method": "ocr",
+                    "needs_review": True
                 })
 
-                print(f"OCR completed: page {page_number}")
+                print(f"OCR completed: page {page_number} (review required)")
 
     except pytesseract.TesseractNotFoundError:
         raise RuntimeError(

@@ -29,7 +29,9 @@ def extract_text_from_pdf(pdf_path):
             pages = [
                 {
                     "page": page.number + 1,
-                    "text": page.get_text()
+                    "text": page.get_text(),
+                    "extraction_method": "digital",
+                    "needs_review": False
                 }
                 for page in document
             ]
@@ -65,7 +67,9 @@ def extract_text_from_pdf(pdf_path):
         pages = [
             {
                 "page": index + 1,
-                "text": page_text.strip()
+                "text": page_text.strip(),
+                "extraction_method": "nudi_unicode",
+                "needs_review": bool(result["report"])
             }
             for index, page_text in enumerate(converted_pages)
         ]
@@ -97,20 +101,19 @@ def extract_text_from_pdf(pdf_path):
             pages_to_process=pages_needing_ocr
         )
 
-        # Replace empty page text with OCR results
         ocr_results = {
-            page["page"]: page["text"]
+            page["page"]: page
             for page in ocr_pages
         }
 
         for page in pages:
             if page["page"] in ocr_results:
-                page["text"] = ocr_results[page["page"]]
+                ocr_page = ocr_results[page["page"]]
+                page["text"] = ocr_page["text"]
+                page["extraction_method"] = ocr_page["extraction_method"]
+                page["needs_review"] = ocr_page["needs_review"]
 
         print("OCR processing completed.")
-
-    else:
-        print("No scanned pages detected.")
 
     if not any(page["text"].strip() for page in pages):
         raise ValueError("No usable text could be extracted from the PDF.")

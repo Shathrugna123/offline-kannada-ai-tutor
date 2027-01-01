@@ -3,12 +3,17 @@
 from src.embeddings.embedding_model import load_embedding_model
 
 
-def generate_embeddings(input_path):
+def generate_embeddings(
+    input_path="data/processed/active_book_chunks.json"
+):
 
     model = load_embedding_model()
 
     with open(input_path, "r", encoding="utf-8") as file:
         chunks = json.load(file)
+
+    if not chunks:
+        raise ValueError("No textbook chunks found.")
 
     texts = [
         "passage: " + chunk["text"]
@@ -30,14 +35,9 @@ def generate_embeddings(input_path):
 
 if __name__ == "__main__":
 
-    input_path = (
-        "data/processed/chunks/"
-        "class6_science_kannada_unicode_chunks.json"
-    )
+    chunks = generate_embeddings()
 
     output_path = "data/processed/embedded_chunks.json"
-
-    chunks = generate_embeddings(input_path)
 
     with open(output_path, "w", encoding="utf-8") as file:
         json.dump(
@@ -48,5 +48,6 @@ if __name__ == "__main__":
         )
 
     print("\nEmbeddings saved successfully!")
+    print("Active textbook:", chunks[0]["book_name"])
     print("Total embedded chunks:", len(chunks))
     print("Embedding dimensions:", len(chunks[0]["embedding"]))
