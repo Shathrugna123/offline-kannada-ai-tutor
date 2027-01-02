@@ -42,3 +42,14 @@ Thumbs.db
 *.exe
 *.o
 *.dll
+# Local database
+db.sqlite3
+
+# Generated textbook processing data
+data/processed/
+
+# Uploaded textbooks
+data/textbooks/uploads/
+
+# Local model files
+models/
