@@ -1,0 +1,88 @@
+﻿{% extends "base.html" %}
+{% load static %}
+
+{% block title %}Student Dashboard{% endblock %}
+
+{% block content %}
+
+<h1>Student Dashboard</h1>
+<p>Ask questions and learn using your Kannada textbook.</p>
+
+<div class="dashboard-card">
+
+    <h2>Ask Your Question</h2>
+
+    <form id="question-form">
+        {% csrf_token %}
+
+        <label for="student-id">Student ID</label>
+        <input
+            type="number"
+            id="student-id"
+            value="1"
+            min="1"
+            required
+        >
+
+        <label for="question">Your Question</label>
+
+        <textarea
+            id="question"
+            placeholder="ನಿಮ್ಮ ಪ್ರಶ್ನೆಯನ್ನು ಇಲ್ಲಿ ಬರೆಯಿರಿ..."
+            required
+        ></textarea>
+
+        <button type="submit" id="ask-button">
+            Ask Tutor
+        </button>
+
+    </form>
+
+    <div id="answer-section" style="display: none;">
+
+        <h2>Tutor Answer</h2>
+        <p id="answer"></p>
+
+        <h3>Textbook References</h3>
+        <ul id="sources"></ul>
+
+    </div>
+
+    <p id="error-message"></p>
+    <hr>
+
+<h2>Previous Questions</h2>
+
+{% if history %}
+
+    {% for item in history %}
+
+        <div class="history-item">
+
+            <h3>Question</h3>
+            <p>{{ item.question }}</p>
+
+            <h3>Answer</h3>
+            <p>{{ item.answer }}</p>
+
+            <small>
+                Asked on: {{ item.created_at }}
+            </small>
+
+        </div>
+
+        <hr>
+
+    {% endfor %}
+
+{% else %}
+
+    <p>No previous questions found.</p>
+
+{% endif %}
+
+</div>
+
+<script src="{% static 'js/student.js' %}"></script>
+
+{% endblock %}

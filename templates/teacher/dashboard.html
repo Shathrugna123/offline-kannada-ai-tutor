@@ -1,0 +1,57 @@
+﻿{% extends "base.html" %}
+
+{% block title %}Teacher Dashboard{% endblock %}
+
+{% block content %}
+
+<h1>Teacher Dashboard</h1>
+<p>Upload and manage the active Kannada textbook.</p>
+
+<div class="dashboard-card">
+
+    <h2>Upload Textbook</h2>
+
+    <form
+        method="POST"
+        action="/api/textbooks/upload/"
+        enctype="multipart/form-data"
+    >
+
+        {% csrf_token %}
+
+        <label>Book Name</label>
+        <input
+            type="text"
+            name="book_name"
+            placeholder="Class 6 Science"
+        >
+
+        <label>Class</label>
+        <input
+            type="text"
+            name="class_name"
+            placeholder="6"
+        >
+
+        <label>Subject</label>
+        <input
+            type="text"
+            name="subject"
+            placeholder="Science"
+        >
+
+        <label>Select textbook PDF</label>
+        <input
+            type="file"
+            name="file"
+            accept=".pdf"
+            required
+        >
+
+        <button type="submit">Upload Textbook</button>
+
+    </form>
+
+</div>
+
+{% endblock %}

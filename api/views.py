@@ -6,6 +6,7 @@ from rest_framework.generics import GenericAPIView
 from rest_framework.parsers import MultiPartParser, FormParser
 from rest_framework.response import Response
 from rest_framework import status
+from django.shortcuts import render
 
 from .serializers import (
     TextbookUploadSerializer,
@@ -180,3 +181,27 @@ class StudentQuestionView(GenericAPIView):
                 },
                 status=status.HTTP_500_INTERNAL_SERVER_ERROR
             )
+def teacher_dashboard(request):
+    return render(request, "teacher/dashboard.html")
+
+def student_dashboard(request):
+
+    student_id = request.GET.get("student_id", 1)
+
+    try:
+        student = Student.objects.get(id=student_id)
+
+        history = QuestionHistory.objects.filter(
+            student=student
+        ).order_by("-created_at")
+
+    except (Student.DoesNotExist, ValueError):
+        history = []
+
+    return render(
+        request,
+        "student/dashboard.html",
+        {
+            "history": history
+        }
+    )
